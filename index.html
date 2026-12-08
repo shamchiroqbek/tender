@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>AHA Tenders</title>
+<link rel="icon" href="logo.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #e60012; --green: #16a34a; --amber: #d97706;
+    --chip: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 14px 8px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 1px solid var(--line); object-fit: cover; }
+  h1 { font-size: 18px; margin: 0; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .stats { display: flex; gap: 8px; margin: 12px 0 10px; }
+  .stat { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 11.5px; color: var(--muted); }
+  input[type=search] { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+                       background: var(--card); color: var(--text); font-size: 15px; outline: none; }
+  .row { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .row::-webkit-scrollbar { display: none; }
+  .tab, .chip { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+                border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .chip { background: var(--chip); border-color: transparent; font-size: 12.5px; padding: 5px 10px; }
+  .chip.on { background: var(--text); color: var(--bg); }
+  .chip .n { opacity: .6; margin-left: 4px; }
+  main { padding: 12px 14px 40px; }
+  .day { font-size: 12px; font-weight: 600; color: var(--muted); margin: 14px 2px 6px; text-transform: uppercase; letter-spacing: .4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .b { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--chip); }
+  .b.worth { background: #dcfce7; color: #166534; font-weight: 600; }
+  .b.watch { background: #fef3c7; color: #92400e; font-weight: 600; }
+  .b.new { background: var(--accent); color: #fff; font-weight: 700; }
+  .country { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+  .title { font-weight: 600; font-size: 15px; margin: 2px 0 8px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; }
+  .meta div span { display: block; color: var(--muted); font-size: 11.5px; }
+  .why { margin-top: 8px; font-size: 13px; color: var(--muted); font-style: italic; }
+  .actions { margin-top: 10px; display: flex; gap: 8px; }
+  .btn { flex: 1; text-align: center; text-decoration: none; padding: 8px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+         background: var(--accent); color: #fff; }
+  .btn.ghost { background: var(--chip); color: var(--text); }
+  .msg { text-align: center; color: var(--muted); padding: 50px 20px; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+             animation: s 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  label.toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); flex: none; padding-left: 4px; }
+</style>
+</head>
+<body>
+<header id="head" style="display:none">
+  <div class="top">
+    <img class="logo" src="logo.png" alt="AHA">
+    <div><h1>AHA Tenders</h1><div class="sub" id="sub"></div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sNew">0</b><span>New today</span></div>
+    <div class="stat"><b id="sWorth">0</b><span>Worth checking</span></div>
+    <div class="stat"><b id="sAll">0</b><span>Total logged</span></div>
+  </div>
+  <input type="search" id="q" placeholder="Search title, buyer, country…">
+  <div class="row" id="divs"></div>
+  <div class="row" id="groups"></div>
+  <div class="row" id="filters"></div>
+</header>
+<main id="list"><div class="msg"><div class="spinner"></div>Loading tenders…</div></main>
+
+<script>
+// Your Apps Script web app URL (ends with /exec). Can also be given as ?api=... in the page link.
+const API_URL = '';
+</script>
+<script>
+const DIV_ORDER = ['EDU-TECH', 'Healthcare', 'EVC'];
+const state = { rows: [], div: 'All', group: 'All', verdict: 'All', recent: false, q: '', today: '' };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function na(s) { return (s === '' || s == null) ? 'not stated' : s; }
+function daysAgo(d, n) {
+  const t = new Date(state.today + 'T00:00:00'); t.setDate(t.getDate() - n);
+  return d >= t.toISOString().slice(0, 10);
+}
+
+function applyTheme(t) {
+  if (!t) return;
+  const r = document.documentElement.style;
+  if (t.secondary_bg_color) r.setProperty('--bg', t.secondary_bg_color);
+  if (t.bg_color) r.setProperty('--card', t.bg_color);
+  if (t.text_color) r.setProperty('--text', t.text_color);
+  if (t.hint_color) r.setProperty('--muted', t.hint_color);
+  if (t.section_separator_color) r.setProperty('--line', t.section_separator_color);
+  if (t.secondary_bg_color) r.setProperty('--chip', t.secondary_bg_color);
+}
+
+function showError(err) {
+  const m = String(err && err.message || err).replace(/^.*ACCESS:\s*/, '');
+  document.getElementById('list').innerHTML = '<div class="msg">🔒<br><br>' + esc(m) + '</div>';
+}
+
+function start(payload) {
+  state.rows = payload.rows; state.today = payload.today;
+  document.getElementById('head').style.display = '';
+  document.getElementById('sub').textContent = (payload.name ? 'Hi ' + payload.name + ' · ' : '') + 'Updated ' + payload.today;
+  document.getElementById('sNew').textContent = state.rows.filter(r => r.found === state.today).length;
+  document.getElementById('sWorth').textContent = state.rows.filter(r => /worth/i.test(r.verdict)).length;
+  document.getElementById('sAll').textContent = state.rows.length;
+  window.sheetUrl = payload.sheetUrl;
+  document.getElementById('q').addEventListener('input', e => { state.q = e.target.value.toLowerCase(); render(); });
+  render();
+}
+
+function render() {
+  // Division tabs
+  const divs = [...new Set(state.rows.map(r => r.division))]
+    .sort((a, b) => (DIV_ORDER.indexOf(a) + 1 || 99) - (DIV_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  document.getElementById('divs').innerHTML = ['All', ...divs].map(d =>
+    '<button class="tab' + (state.div === d ? ' on' : '') + '" data-div="' + esc(d) + '">' + esc(d) + '</button>').join('');
+
+  // Product group chips (for the chosen division)
+  const inDiv = state.rows.filter(r => state.div === 'All' || r.division === state.div);
+  const counts = {};
+  inDiv.forEach(r => counts[r.group] = (counts[r.group] || 0) + 1);
+  const groups = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  if (state.group !== 'All' && !counts[state.group]) state.group = 'All';
+  document.getElementById('groups').innerHTML = ['All', ...groups].map(g =>
+    '<button class="chip' + (state.group === g ? ' on' : '') + '" data-group="' + esc(g) + '">' + esc(g) +
+    '<span class="n">' + (g === 'All' ? inDiv.length : counts[g]) + '</span></button>').join('');
+
+  // Verdict + recent filters
+  document.getElementById('filters').innerHTML = ['All', 'Worth checking', 'Watch'].map(v =>
+    '<button class="chip' + (state.verdict === v ? ' on' : '') + '" data-verdict="' + v + '">' + v + '</button>').join('') +
+    '<label class="toggle"><input type="checkbox" id="recent"' + (state.recent ? ' checked' : '') + '> Last 7 days</label>';
+  document.getElementById('recent').onchange = e => { state.recent = e.target.checked; render(); };
+
+  // Cards
+  const list = inDiv.filter(r =>
+    (state.group === 'All' || r.group === state.group) &&
+    (state.verdict === 'All' || String(r.verdict).toLowerCase() === state.verdict.toLowerCase()) &&
+    (!state.recent || daysAgo(r.found, 7)) &&
+    (!state.q || [r.title, r.buyer, r.country, r.group, r.why].join(' ').toLowerCase().indexOf(state.q) >= 0));
+
+  if (!list.length) {
+    document.getElementById('list').innerHTML = '<div class="msg">No tenders match these filters.</div>';
+    return;
+  }
+  let html = '', lastDay = '';
+  list.forEach(r => {
+    if (r.found !== lastDay) {
+      lastDay = r.found;
+      html += '<div class="day">' + (r.found === state.today ? 'Today' : esc(r.found)) + '</div>';
+    }
+    const v = /worth/i.test(r.verdict) ? 'worth' : (/watch/i.test(r.verdict) ? 'watch' : '');
+    html += '<div class="card">' +
+      '<div class="badges">' +
+        (r.found === state.today ? '<span class="b new">NEW</span>' : '') +
+        '<span class="b">' + esc(r.group) + '</span>' +
+        (r.verdict ? '<span class="b ' + v + '">' + esc(r.verdict) + '</span>' : '') +
+        '<span class="country">' + esc(r.country) + '</span>' +
+      '</div>' +
+      '<div class="title">' + esc(r.title) + '</div>' +
+      '<div class="meta">' +
+        '<div><span>Deadline (KST)</span>' + esc(na(r.deadline)) + '</div>' +
+        '<div><span>Budget</span>' + esc(na(r.budget)) + '</div>' +
+        '<div><span>Quantity / specs</span>' + esc(na(r.qty)) + '</div>' +
+        '<div><span>Buyer</span>' + esc(na(r.buyer)) + '</div>' +
+      '</div>' +
+      (r.why ? '<div class="why">' + esc(r.why) + '</div>' : '') +
+      '<div class="actions">' +
+        (r.link ? '<a class="btn" href="' + esc(r.link) + '">Open notice</a>' : '') +
+        '<a class="btn ghost" href="' + esc(window.sheetUrl) + '">Sheet</a>' +
+      '</div>' +
+    '</div>';
+  });
+  document.getElementById('list').innerHTML = html;
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.div) { state.div = t.dataset.div; state.group = 'All'; render(); }
+  else if (t.dataset.group) { state.group = t.dataset.group; render(); }
+  else if (t.dataset.verdict) { state.verdict = t.dataset.verdict; render(); }
+});
+
+// Open notice links in the phone's browser
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  e.preventDefault();
+  if (tg && tg.openLink) tg.openLink(a.href); else window.open(a.href, '_blank');
+});
+
+// Boot
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  applyTheme(tg.themeParams);
+  tg.onEvent('themeChanged', () => applyTheme(tg.themeParams));
+}
+function apiUrl() {
+  let a = new URLSearchParams(location.search).get('api') || API_URL;
+  if (a && !/^https?:/.test(a)) a = 'https://script.google.com/macros/s/' + a + '/exec';
+  return a;
+}
+if (window.MOCK) {
+  start(window.MOCK);
+} else if (!apiUrl()) {
+  showError('ACCESS: The app is not connected to the data yet (API URL missing).');
+} else if (!tg || !tg.initData) {
+  showError('ACCESS: Please open this page from the Telegram bot.');
+} else {
+  fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ initData: tg.initData }) })
+    .then(r => r.json())
+    .then(j => j.ok ? start(j.data) : showError(j.error))
+    .catch(err => showError('ACCESS: Could not load tenders (' + err.message + '). Try again in a moment.'));
+}
+</script>
+</body>
+</html>
