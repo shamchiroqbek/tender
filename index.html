@@ -46,6 +46,9 @@
   .title { font-weight: 600; font-size: 15px; margin: 2px 0 8px; }
   .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; }
   .meta div span { display: block; color: var(--muted); font-size: 11.5px; }
+  .subtitle { font-size: 13px; color: var(--muted); margin: -4px 0 8px; }
+  .req { margin-top: 8px; font-size: 13px; }
+  .req span { display: block; color: var(--muted); font-size: 11.5px; }
   .why { margin-top: 8px; font-size: 13px; color: var(--muted); font-style: italic; }
   .actions { margin-top: 10px; display: flex; gap: 8px; }
   .btn { flex: 1; text-align: center; text-decoration: none; padding: 8px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
@@ -149,7 +152,7 @@ function render() {
     (state.group === 'All' || r.group === state.group) &&
     (state.verdict === 'All' || String(r.verdict).toLowerCase() === state.verdict.toLowerCase()) &&
     (!state.recent || daysAgo(r.found, 7)) &&
-    (!state.q || [r.title, r.buyer, r.country, r.group, r.why].join(' ').toLowerCase().indexOf(state.q) >= 0));
+    (!state.q || [r.title, r.buyer, r.shortName, r.country, r.group, r.why, r.requirements].join(' ').toLowerCase().indexOf(state.q) >= 0));
 
   if (!list.length) {
     document.getElementById('list').innerHTML = '<div class="msg">No tenders match these filters.</div>';
@@ -169,13 +172,15 @@ function render() {
         (r.verdict ? '<span class="b ' + v + '">' + esc(r.verdict) + '</span>' : '') +
         '<span class="country">' + esc(r.country) + '</span>' +
       '</div>' +
-      '<div class="title">' + esc(r.title) + '</div>' +
+      '<div class="title">' + esc(r.shortName || r.buyer || r.title) + '</div>' +
+      (r.shortName || r.buyer ? '<div class="subtitle">' + esc(r.title) + '</div>' : '') +
       '<div class="meta">' +
+        '<div><span>Total price</span>' + esc(na(r.totalUsd || r.budget)) + '</div>' +
+        '<div><span>Price per unit</span>' + esc(na(r.unitUsd)) + '</div>' +
+        '<div><span>Quantity</span>' + esc(na(r.qty)) + '</div>' +
         '<div><span>Deadline (KST)</span>' + esc(na(r.deadline)) + '</div>' +
-        '<div><span>Budget</span>' + esc(na(r.budget)) + '</div>' +
-        '<div><span>Quantity / specs</span>' + esc(na(r.qty)) + '</div>' +
-        '<div><span>Buyer</span>' + esc(na(r.buyer)) + '</div>' +
       '</div>' +
+      (r.requirements ? '<div class="req"><span>Requirements</span>' + esc(r.requirements) + '</div>' : '') +
       (r.why ? '<div class="why">' + esc(r.why) + '</div>' : '') +
       '<div class="actions">' +
         (r.link ? '<a class="btn" href="' + esc(r.link) + '">Open notice</a>' : '') +
